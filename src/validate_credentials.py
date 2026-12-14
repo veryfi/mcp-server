@@ -1,6 +1,24 @@
 import os
-import platform
 from textwrap import dedent
+
+# Client-scoped API keys start with this prefix and authenticate with a Bearer token.
+CLIENT_SCOPED_KEY_PREFIX = "vrfk_"
+
+
+def is_client_scoped_key(api_key):
+    """Return True if api_key is a client-scoped key (starts with ``vrfk_``)."""
+    return bool(api_key) and api_key.startswith(CLIENT_SCOPED_KEY_PREFIX)
+
+
+def required_credential_vars():
+    """Return the env vars required for the configured API key.
+
+    Client-scoped keys (``vrfk_...``) authenticate with a Bearer token and need no
+    username. Legacy keys also require ``VERYFI_USERNAME``.
+    """
+    if is_client_scoped_key(os.getenv("VERYFI_API_KEY")):
+        return ["VERYFI_CLIENT_ID", "VERYFI_API_KEY"]
+    return ["VERYFI_CLIENT_ID", "VERYFI_USERNAME", "VERYFI_API_KEY"]
 
 
 def check_veryfi_credentials():
@@ -9,7 +27,7 @@ def check_veryfi_credentials():
     empty_vars = []
 
     # Check each required variable
-    for var_name in ["VERYFI_CLIENT_ID", "VERYFI_USERNAME", "VERYFI_API_KEY"]:
+    for var_name in required_credential_vars():
         value = os.getenv(var_name)
         if value is None:
             missing_vars.append(var_name)
@@ -60,6 +78,8 @@ def check_veryfi_credentials():
             "### How to fix this\n",
             "These values can be found in the Veryfi Hub. Visit https://app.veryfi.com, ",
             "and sign into your account. Next, navigate to https://app.veryfi.com/api/settings/keys/\n",
+            "We recommend a client-scoped API key (it starts with `vrfk_`). With one, ",
+            "VERYFI_USERNAME is not needed. Legacy API keys still require VERYFI_USERNAME.\n",
         ]
     )
 
@@ -67,8 +87,9 @@ def check_veryfi_credentials():
     env_file_content = dedent(
         """
         VERYFI_CLIENT_ID="your-client-id-here"
-        VERYFI_USERNAME="your-username-here"
-        VERYFI_API_KEY="your-api-key-here"
+        VERYFI_API_KEY="vrfk_your-client-scoped-key-here"
+        # Only needed for legacy (non-vrfk_) API keys:
+        # VERYFI_USERNAME="your-username-here"
     """
     ).strip()
 

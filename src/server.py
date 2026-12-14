@@ -8,15 +8,22 @@ import httpx
 from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
 
-from validate_credentials import check_veryfi_credentials
+from validate_credentials import check_veryfi_credentials, is_client_scoped_key
 
 load_dotenv()
 
-# Get Veryfi credentials from environment
-VERYFI_CLIENT_ID = os.getenv("VERYFI_CLIENT_ID")
-VERYFI_USERNAME = os.getenv("VERYFI_USERNAME")
-VERYFI_API_KEY = os.getenv("VERYFI_API_KEY")
 VERYFI_API_URL = "https://api.veryfi.com/api/v8/partner/documents"
+
+
+def authorization_header(username: str | None, api_key: str) -> str:
+    """Build the Authorization header value for a Veryfi API key.
+
+    Client-scoped keys (``vrfk_...``) use ``Bearer <key>`` and need no username.
+    Legacy keys use ``apikey <username>:<key>``.
+    """
+    if is_client_scoped_key(api_key):
+        return f"Bearer {api_key}"
+    return f"apikey {username}:{api_key}"
 
 
 server = FastMCP(
@@ -76,12 +83,15 @@ async def process_document(file_path: str, document_type: str = "receipt") -> di
         "file_data": file_data,
     }
 
-    # Prepare headers with correct authentication format
+    # Prepare headers with correct authentication format.
+    # Credentials are read at call time, not import time.
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "CLIENT-ID": VERYFI_CLIENT_ID,
-        "AUTHORIZATION": f"apikey {VERYFI_USERNAME}:{VERYFI_API_KEY}",
+        "CLIENT-ID": os.getenv("VERYFI_CLIENT_ID"),
+        "AUTHORIZATION": authorization_header(
+            os.getenv("VERYFI_USERNAME"), os.getenv("VERYFI_API_KEY")
+        ),
     }
 
     # Make request

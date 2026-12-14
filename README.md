@@ -7,9 +7,32 @@ A Model Context Protocol (MCP) server implementation that integrates with Veryfi
 
 ## Setup
 
-### Get your Veryfi username, client_id, and api key
-Log into [https://app.veryfi.com](https://app.veryfi.com), then navigate to [https://app.veryfi.com/api/settings/keys/]("https://app.veryfi.com/api/settings/keys/)
+### Get your Veryfi client_id and API key
+Log into [https://app.veryfi.com](https://app.veryfi.com), then navigate to [https://app.veryfi.com/api/settings/keys/](https://app.veryfi.com/api/settings/keys/)
 
+### Client-scoped keys (recommended)
+
+Client-scoped API keys start with `vrfk_`. They are sent as
+`Authorization: Bearer <key>`, so you only need `VERYFI_CLIENT_ID` and
+`VERYFI_API_KEY`; `VERYFI_USERNAME` is not required.
+
+```bash
+VERYFI_CLIENT_ID="your-client-id"
+VERYFI_API_KEY="vrfk_your-client-scoped-key"
+```
+
+### Legacy keys
+
+Legacy API keys (any key that does not start with `vrfk_`) keep working. They are
+sent as `Authorization: apikey <username>:<key>`, so `VERYFI_USERNAME` is required:
+
+```bash
+VERYFI_CLIENT_ID="your-client-id"
+VERYFI_USERNAME="your-username"
+VERYFI_API_KEY="your-legacy-api-key"
+```
+
+With either key type the server always sends your `CLIENT-ID` header.
 
 
 ### With Claude Desktop
@@ -47,18 +70,20 @@ Instead, setting them in your execution environmont or using a .env file.
 2. Create a `.env` file with the following variables:
 
    ```bash
-   VERYFI_CLIENT_ID="veryfi-client-id-goes-here_client_id"
-   VERYFI_USERNAME="veryfi-username-goes-here"
-   VERYFI_API_KEY="veryfi-api-key-goes-here"
+   VERYFI_CLIENT_ID="veryfi-client-id-goes-here"
+   VERYFI_API_KEY="vrfk_veryfi-client-scoped-key-goes-here"
+   # Only needed for legacy (non-vrfk_) API keys:
+   # VERYFI_USERNAME="veryfi-username-goes-here"
    ```
 
 Alternatively, you can set your environment variables
 in your execution environment. For example, on a Mac,
 append this to your ~/.zprofile
 ```bash
-export VERYFI_CLIENT_ID="veryfi-client-id-goes-here_client_id"
-export VERYFI_USERNAME="veryfi-username-goes-here"
-export VERYFI_API_KEY="veryfi-api-key-goes-here"
+export VERYFI_CLIENT_ID="veryfi-client-id-goes-here"
+export VERYFI_API_KEY="vrfk_veryfi-client-scoped-key-goes-here"
+# Only needed for legacy (non-vrfk_) API keys:
+# export VERYFI_USERNAME="veryfi-username-goes-here"
 ```
 
 
